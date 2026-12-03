@@ -1,5 +1,5 @@
 <header class="site-header">
-	<a class="brand" href="{{ url_for('home') }}">
+	<a class="brand" href="{{ url_for('index') }}">
 		{% if penn_state_logo %}
 			<img class="brand-logo" src="{{ penn_state_logo }}" alt="Penn State logo" width="36" height="36">
 		{% else %}
@@ -8,7 +8,7 @@
 		<span>NittanyStats</span>
 	</a>
 	<nav class="site-nav" aria-label="Main navigation">
-		<a href="{{ url_for('home') }}">Home</a>
+		<a href="{{ url_for('index') }}">Home</a>
 	</nav>
 	<button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
 		<span class="theme-icon" aria-hidden="true">☾</span>

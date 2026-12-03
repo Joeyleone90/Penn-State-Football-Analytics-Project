@@ -376,16 +376,8 @@ def _predict_matchup(
 	}
 
 
-@app.get("/")
-def home():
-	logos = _team_logo_index()
-	return render_template(
-		"home.html",
-		penn_state_logo=logos.get(_team_key("Penn State")),
-	)
-
-
 @app.get("/explorer")
+@app.get("/")
 def index():
 	try:
 		games = db.load_games()

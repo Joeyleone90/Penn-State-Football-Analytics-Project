@@ -208,18 +208,3 @@ tbody tr:last-child td { border-bottom: 0; }
 .site-nav { display: flex; align-items: center; gap: 18px; }
 .site-nav a { color: #ffffff; font-size: 13px; font-weight: 650; text-decoration: none; }
 .site-nav a:hover, .site-nav a:focus-visible { color: #b8cce1; }
-.home-hero { position: relative; min-height: 470px; overflow: hidden; margin: 30px 0 34px; border-radius: 14px; background: #001e44; }
-.home-hero-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 58%; filter: grayscale(100%); }
-.home-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, rgb(0 30 68 / 96%) 0%, rgb(0 30 68 / 82%) 48%, rgb(0 30 68 / 28%) 100%); }
-.home-hero-overlay { position: absolute; z-index: 1; left: 42px; bottom: 48px; max-width: 620px; color: white; }
-.home-hero-overlay .eyebrow { color: #ffffff; }
-.home-hero-overlay h1 { margin-bottom: 14px; color: white; font-size: clamp(38px, 6vw, 58px); }
-.home-hero-overlay p:not(.eyebrow) { max-width: 520px; margin-bottom: 20px; color: #eaf2fa; line-height: 1.6; }
-.home-analytics-button { background: #ffffff; color: #001e44; }
-.stadium-credit { position: absolute; z-index: 2; right: 12px; bottom: 8px; color: rgb(255 255 255 / 78%); font-size: 10px; text-decoration: none; }
-.stadium-credit:hover, .stadium-credit:focus-visible { color: white; text-decoration: underline; }
-@media (max-width: 620px) {
-	.home-hero { min-height: 430px; }
-	.home-hero-overlay { left: 24px; right: 24px; bottom: 42px; }
-	.home-hero::after { background: linear-gradient(0deg, rgb(0 30 68 / 96%) 0%, rgb(0 30 68 / 78%) 65%, rgb(0 30 68 / 30%) 100%); }
-}

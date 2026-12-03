@@ -31,7 +31,7 @@
 			<section class="notice notice-error" role="alert">
 				<h2>Game data is unavailable</h2>
 				<p>{{ page_error }}</p>
-				<p>Check that <code>TIDB_PASSWORD</code> is configured in your Vercel project environment.</p>
+				<p>Check that <code>TIDB_HOST</code>, <code>TIDB_PORT</code>, <code>TIDB_USER</code>, <code>TIDB_DATABASE</code>, and <code>TIDB_PASSWORD</code> are configured in your Vercel project environment. Redeploy after changing environment variables.</p>
 			</section>
 		{% elif not games_available %}
 			<section class="notice">

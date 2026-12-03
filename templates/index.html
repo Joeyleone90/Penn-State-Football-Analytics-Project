@@ -3,26 +3,27 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>Penn State Game Explorer</title>
+	<title>NittanyStats</title>
+	<script>
+		(() => {
+			const savedTheme = localStorage.getItem("nittanystats-theme");
+			const theme = savedTheme || (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+			document.documentElement.dataset.theme = theme;
+		})();
+	</script>
 	<link rel="stylesheet" href="{{ url_for('static', filename='app.css') }}">
 	<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js" defer></script>
 </head>
 <body>
-	<header class="site-header">
-		<a class="brand" href="{{ url_for('index') }}">
-			<span class="brand-mark">PS</span>
-			<span>Penn State <strong>Game Explorer</strong></span>
-		</a>
-		<span class="header-note">Nittany Lions · Game analytics</span>
-	</header>
+	{% include "_site_header.html" %}
 
 	<main class="page-shell">
 		<section class="intro">
-			<p class="eyebrow">Game-by-game analysis</p>
-			<h1>Every snap tells a story.</h1>
+			<p class="eyebrow">Matchup analysis</p>
+			<h1>Find the edge in every matchup.</h1>
 			<p class="intro-copy">
-				Explore Penn State play-calling and performance by quarter, score
-				situation, down, and side of the ball.
+				Choose a season, opponent, and side of the ball to explore the stats
+				and see which play types worked best in that matchup.
 			</p>
 		</section>
 
@@ -41,8 +42,9 @@
 				</p>
 			</section>
 		{% else %}
-			<section class="panel filters-panel" aria-label="Game filters">
+			<section class="panel filters-panel" aria-label="Matchup filters">
 				<form method="get" action="{{ url_for('index') }}" class="filters">
+					<input type="hidden" name="view" value="{{ selected_view }}">
 					<label>
 						<span>Season</span>
 						<select name="season" onchange="this.form.submit()">
@@ -52,7 +54,7 @@
 						</select>
 					</label>
 					<label class="game-filter">
-						<span>Game</span>
+						<span>Matchup</span>
 						<select name="game_id" onchange="this.form.submit()">
 							{% for game in game_options %}
 								<option value="{{ game.id }}" {% if game.id == selected_game_id %}selected{% endif %}>{{ game.label }}</option>
@@ -60,7 +62,7 @@
 						</select>
 					</label>
 					<label>
-						<span>Side of the ball</span>
+						<span>Analyze</span>
 						<select name="unit" onchange="this.form.submit()">
 							<option value="Penn State offense" {% if unit == "Penn State offense" %}selected{% endif %}>Penn State offense</option>
 							<option value="Penn State defense" {% if unit == "Penn State defense" %}selected{% endif %}>Penn State defense</option>
@@ -79,10 +81,38 @@
 				</form>
 			</section>
 
+			<nav class="dashboard-tabs" role="tablist" aria-label="Dashboard sections">
+				<button class="dashboard-tab" id="tab-overview" type="button" role="tab" aria-controls="panel-overview" aria-selected="{{ 'true' if selected_view == 'overview' else 'false' }}" data-tab="overview">Overview</button>
+				<button class="dashboard-tab" id="tab-analysis" type="button" role="tab" aria-controls="panel-analysis" aria-selected="{{ 'true' if selected_view == 'analysis' else 'false' }}" data-tab="analysis">Play analysis</button>
+				<button class="dashboard-tab" id="tab-situations" type="button" role="tab" aria-controls="panel-situations" aria-selected="{{ 'true' if selected_view == 'situations' else 'false' }}" data-tab="situations">Game situations</button>
+				<button class="dashboard-tab" id="tab-plays" type="button" role="tab" aria-controls="panel-plays" aria-selected="{{ 'true' if selected_view == 'plays' else 'false' }}" data-tab="plays">Play by play</button>
+				<button class="dashboard-tab" id="tab-game-comparison" type="button" role="tab" aria-controls="panel-game-comparison" aria-selected="{{ 'true' if selected_view == 'game-comparison' else 'false' }}" data-tab="game-comparison">Compare games</button>
+				<button class="dashboard-tab" id="tab-compare" type="button" role="tab" aria-controls="panel-compare" aria-selected="{{ 'true' if selected_view == 'compare' else 'false' }}" data-tab="compare">Compare &amp; predict</button>
+			</nav>
+
+			<section class="dashboard-panel" id="panel-overview" role="tabpanel" aria-labelledby="tab-overview" data-tab-panel="overview">
 			<section class="game-heading">
 				<div>
 					<p class="eyebrow">{{ selected_game.season }} season · {{ date_label }} · {{ selected_game.location }}</p>
-					<h2>Penn State vs. {{ selected_game.opponent }}</h2>
+					<div class="team-matchup">
+						<div class="team-identity">
+							{% if penn_state_logo %}
+								<img class="team-logo" src="{{ penn_state_logo }}" alt="Penn State logo" width="56" height="56" fetchpriority="high">
+							{% else %}
+								<span class="team-logo-fallback" aria-hidden="true">PS</span>
+							{% endif %}
+							<h2>Penn State</h2>
+						</div>
+						<span class="matchup-divider">vs.</span>
+						<div class="team-identity">
+							{% if opponent_logo %}
+								<img class="team-logo" src="{{ opponent_logo }}" alt="{{ selected_game.opponent }} logo" width="56" height="56" fetchpriority="high">
+							{% else %}
+								<span class="team-logo-fallback" aria-hidden="true">{{ selected_game.opponent[:2]|upper }}</span>
+							{% endif %}
+							<h2>{{ selected_game.opponent }}</h2>
+						</div>
+					</div>
 				</div>
 				<p class="score">
 					<span>FINAL</span>
@@ -91,12 +121,14 @@
 				</p>
 			</section>
 
-			<section class="metrics" aria-label="Selected game statistics">
+			<section class="metrics" aria-label="Selected matchup statistics">
 				<article class="metric-card"><span>Plays</span><strong>{{ stats.total_plays }}</strong></article>
-				<article class="metric-card"><span>Rush share</span><strong>{{ stats.rush_share }}</strong></article>
-				<article class="metric-card"><span>Avg. yards / play</span><strong>{{ stats.average_yards }}</strong></article>
-				<article class="metric-card"><span>Success rate</span><strong>{{ stats.success_rate }}</strong></article>
-				<article class="metric-card"><span>Avg. play value (PPA)</span><strong>{{ stats.average_ppa }}</strong></article>
+				<article class="metric-card"><span>{% if unit == "Penn State offense" %}Rush share{% else %}Opponent rush share{% endif %}</span><strong>{{ stats.rush_share }}</strong></article>
+				<article class="metric-card"><span>{% if unit == "Penn State offense" %}Avg. yards / play{% else %}Yards allowed / play{% endif %}</span><strong>{{ stats.average_yards }}</strong></article>
+				<article class="metric-card"><span>{% if unit == "Penn State offense" %}Success rate{% else %}Opponent success rate{% endif %}</span><strong>{{ stats.success_rate }}</strong></article>
+				<article class="metric-card"><span>{% if unit == "Penn State offense" %}Avg. play value (PPA){% else %}Avg. opponent PPA{% endif %}</span><strong>{{ stats.average_ppa }}</strong></article>
+				<article class="metric-card"><span>{% if unit == "Penn State offense" %}Explosive pass rate{% else %}Opponent explosive pass rate{% endif %}</span><strong>{{ stats.explosive_rate }}</strong></article>
+				<article class="metric-card"><span>{% if unit == "Penn State offense" %}Scoring play rate{% else %}Opponent scoring rate{% endif %}</span><strong>{{ stats.scoring_rate }}</strong></article>
 			</section>
 			<p class="method-note">
 				Success is 50% of yards-to-go on first down, 70% on second, and the
@@ -105,6 +137,50 @@
 			</p>
 
 			{% if play_rows %}
+				<section class="panel recommendation-panel" aria-label="Matchup recommendation">
+					<p class="eyebrow">Evidence from this matchup</p>
+					<h3>What Penn State should lean on</h3>
+					{% if recommendation %}
+						<p>{{ recommendation.summary }}</p>
+						<p class="recommendation-caveat">{{ recommendation.caveat }}</p>
+					{% else %}
+						<p class="empty-note">There is not enough play-type data to make a matchup recommendation.</p>
+					{% endif %}
+				</section>
+			{% endif %}
+			</section>
+
+			<section class="dashboard-panel" id="panel-analysis" role="tabpanel" aria-labelledby="tab-analysis" data-tab-panel="analysis">
+			{% if play_rows %}
+				<section class="panel data-panel">
+					<div class="section-heading">
+						<div><p class="eyebrow">Matchup tendencies</p><h3>Performance by play type</h3></div>
+					</div>
+					<div class="table-scroll">
+						<table class="matchup-table">
+							<thead><tr><th>Play type</th><th>Plays</th><th>{% if unit == "Penn State offense" %}Avg. yards{% else %}Avg. yards allowed{% endif %}</th><th>{% if unit == "Penn State offense" %}Success rate{% else %}Opponent success rate{% endif %}</th><th>{% if unit == "Penn State offense" %}Avg. PPA{% else %}Opponent avg. PPA{% endif %}</th><th>{% if unit == "Penn State offense" %}Explosive pass rate{% else %}Opponent explosive pass rate{% endif %}</th><th>{% if unit == "Penn State offense" %}Scoring play rate{% else %}Opponent scoring rate{% endif %}</th></tr></thead>
+							<tbody>
+								{% for row in play_type_rows %}
+									<tr>
+										<td>{{ row.play_kind }}</td>
+										<td>{{ row.plays }}</td>
+										<td>{% if row.average_yards is not none %}{{ "%.1f"|format(row.average_yards) }}{% else %}N/A{% endif %}</td>
+										<td>{% if row.success_rate is not none %}{{ "%.1f"|format(row.success_rate * 100) }}%{% else %}N/A{% endif %}</td>
+										<td>{% if row.average_ppa is not none %}{{ "%.2f"|format(row.average_ppa) }}{% else %}N/A{% endif %}</td>
+										<td>{% if row.explosive_rate is not none %}{{ "%.1f"|format(row.explosive_rate * 100) }}%{% else %}N/A{% endif %}</td>
+										<td>{% if row.scoring_rate is not none %}{{ "%.1f"|format(row.scoring_rate * 100) }}%{% else %}N/A{% endif %}</td>
+									</tr>
+								{% endfor %}
+							</tbody>
+						</table>
+					</div>
+					<p class="method-note table-note">
+						For defense, play-type production reflects the opponent's offense
+						against Penn State. Results are descriptive and based on the
+						selected game.
+					</p>
+				</section>
+
 				<section class="chart-grid">
 					<article class="panel chart-panel">
 						<div class="section-heading">
@@ -114,20 +190,28 @@
 					</article>
 					<article class="panel chart-panel">
 						<div class="section-heading">
-							<div><p class="eyebrow">Production</p><h3>Average yards by quarter</h3></div>
+							<div><p class="eyebrow">Production</p><h3>{% if unit == "Penn State offense" %}Average yards gained by quarter{% else %}Average yards allowed by quarter{% endif %}</h3></div>
 						</div>
-						<div class="chart-wrap"><canvas id="yardsChart" aria-label="Average yards gained by quarter"></canvas></div>
+						<div class="chart-wrap"><canvas id="yardsChart" aria-label="{% if unit == 'Penn State offense' %}Average yards gained by quarter{% else %}Average yards allowed by quarter{% endif %}"></canvas></div>
 					</article>
 				</section>
+			{% else %}
+				<section class="notice">
+					<h2>No plays for this selection</h2>
+					<p>There are no stored {{ unit|lower }} plays for this game. Check that the selected game has been synced.</p>
+				</section>
+			{% endif %}
+			</section>
 
+			<section class="dashboard-panel" id="panel-situations" role="tabpanel" aria-labelledby="tab-situations" data-tab-panel="situations">
 				<section class="panel data-panel">
 					<div class="section-heading">
-						<div><p class="eyebrow">Game context</p><h3>Performance by score situation</h3></div>
+						<div><p class="eyebrow">Game context</p><h3>{% if unit == "Penn State offense" %}Performance{% else %}Opponent production{% endif %} by score situation</h3></div>
 					</div>
 					{% if state_rows %}
 						<div class="table-scroll">
 							<table>
-								<thead><tr><th>Quarter</th><th>Score before play</th><th>Plays</th><th>Avg. yards</th><th>Success rate</th><th>Avg. play value (PPA)</th></tr></thead>
+								<thead><tr><th>Quarter</th><th>Score before play</th><th>Plays</th><th>{% if unit == "Penn State offense" %}Avg. yards{% else %}Avg. yards allowed{% endif %}</th><th>Success rate</th><th>Avg. play value (PPA)</th></tr></thead>
 								<tbody>
 									{% for row in state_rows %}
 										<tr>
@@ -145,6 +229,10 @@
 					{% endif %}
 				</section>
 
+			</section>
+
+			<section class="dashboard-panel" id="panel-plays" role="tabpanel" aria-labelledby="tab-plays" data-tab-panel="plays">
+			{% if play_rows %}
 				<section class="panel data-panel">
 					<div class="section-heading plays-heading">
 						<div><p class="eyebrow">Play-by-play</p><h3>Individual plays</h3></div>
@@ -152,7 +240,7 @@
 					</div>
 					<div class="table-scroll">
 						<table class="plays-table">
-							<thead><tr><th>Qtr</th><th>Score state</th><th>Score</th><th>Down</th><th>To go</th><th>Type</th><th>Yards</th><th>Success</th><th>PPA</th><th>Scoring</th><th>Description</th></tr></thead>
+							<thead><tr><th>Qtr</th><th>Score state</th><th>Score</th><th>Down</th><th>To go</th><th>Type</th><th>{% if unit == "Penn State offense" %}Yards{% else %}Yards allowed{% endif %}</th><th>Success</th><th>PPA</th><th>Scoring</th><th>Description</th></tr></thead>
 							<tbody>
 								{% for play in play_rows %}
 									<tr>
@@ -174,15 +262,154 @@
 					</div>
 				</section>
 			{% else %}
-				<section class="notice">
-					<h2>No plays for this selection</h2>
-					<p>There are no stored {{ unit|lower }} plays for this game. Check that the selected game has been synced.</p>
-				</section>
+				<section class="notice"><h2>No plays for this selection</h2><p>There are no stored {{ unit|lower }} plays for this game. Check that the selected game has been synced.</p></section>
 			{% endif %}
+			</section>
+
+			<section class="dashboard-panel" id="panel-game-comparison" role="tabpanel" aria-labelledby="tab-game-comparison" data-tab-panel="game-comparison">
+				<section class="panel compare-panel">
+					<div class="section-heading">
+						<div><p class="eyebrow">Penn State game comparison</p><h3>Compare Penn State performances</h3></div>
+					</div>
+					<p class="compare-description">
+						Compare Penn State's {{ "offense" if unit == "Penn State offense" else "defense" }}
+						in two {{ selected_season }} games. The selected side of the ball
+						and quarter filter apply to both games.
+					</p>
+					{% if comparison_game %}
+						<form method="get" action="{{ url_for('index') }}" class="game-compare-filters">
+							<input type="hidden" name="season" value="{{ selected_season }}">
+							<input type="hidden" name="game_id" value="{{ selected_game_id }}">
+							<input type="hidden" name="unit" value="{{ unit }}">
+							<input type="hidden" name="quarter" value="{{ quarter }}">
+							<input type="hidden" name="view" value="game-comparison">
+							<label><span>Compare against game</span>
+								<select name="compare_game_id" onchange="this.form.submit()">
+									{% for game in comparison_game_options %}
+										<option value="{{ game.id }}" {% if game.id == comparison_game_id %}selected{% endif %}>{{ game.label }}</option>
+									{% endfor %}
+								</select>
+							</label>
+							<noscript><button class="button" type="submit">Compare games</button></noscript>
+						</form>
+						<div class="game-comparison-headings">
+							<article class="comparison-game-card">
+								<p class="eyebrow">Selected game</p>
+								<strong>Penn State vs. {{ selected_game.opponent }}</strong>
+								<span>{{ selected_game.result }} · {{ selected_game.penn_state_points }}–{{ selected_game.opponent_points }}</span>
+							</article>
+							<article class="comparison-game-card">
+								<p class="eyebrow">Comparison game</p>
+								<strong>Penn State vs. {{ comparison_game.opponent }}</strong>
+								<span>{{ comparison_game.result }} · {{ comparison_game.penn_state_points }}–{{ comparison_game.opponent_points }}</span>
+							</article>
+						</div>
+						{% if comparison_game_stats %}
+							<div class="table-scroll">
+								<table class="game-comparison-table">
+									<thead><tr><th>Performance metric</th><th>Penn State vs. {{ selected_game.opponent }}</th><th>Penn State vs. {{ comparison_game.opponent }}</th></tr></thead>
+									<tbody>
+										<tr><td>Plays</td><td>{{ stats.total_plays }}</td><td>{{ comparison_game_stats.total_plays }}</td></tr>
+										<tr><td>{% if unit == "Penn State offense" %}Rush share{% else %}Opponent rush share{% endif %}</td><td>{{ stats.rush_share }}</td><td>{{ comparison_game_stats.rush_share }}</td></tr>
+										<tr><td>{% if unit == "Penn State offense" %}Average yards per play{% else %}Yards allowed per play{% endif %}</td><td>{{ stats.average_yards }}</td><td>{{ comparison_game_stats.average_yards }}</td></tr>
+										<tr><td>{% if unit == "Penn State offense" %}Success rate{% else %}Opponent success rate{% endif %}</td><td>{{ stats.success_rate }}</td><td>{{ comparison_game_stats.success_rate }}</td></tr>
+										<tr><td>{% if unit == "Penn State offense" %}Average PPA{% else %}Opponent average PPA{% endif %}</td><td>{{ stats.average_ppa }}</td><td>{{ comparison_game_stats.average_ppa }}</td></tr>
+										<tr><td>{% if unit == "Penn State offense" %}Explosive pass rate{% else %}Opponent explosive pass rate{% endif %}</td><td>{{ stats.explosive_rate }}</td><td>{{ comparison_game_stats.explosive_rate }}</td></tr>
+										<tr><td>{% if unit == "Penn State offense" %}Scoring play rate{% else %}Opponent scoring play rate{% endif %}</td><td>{{ stats.scoring_rate }}</td><td>{{ comparison_game_stats.scoring_rate }}</td></tr>
+									</tbody>
+								</table>
+							</div>
+							<p class="method-note compare-caveat">
+								Play metrics use {{ unit|lower }} plays
+								{% if quarter != "All quarters" %}in {{ quarter }}{% else %}from all quarters{% endif %}
+								in each game. These are descriptive comparisons, not adjusted
+								for opponent strength or game situation.
+							</p>
+						{% else %}
+							<p class="empty-note">No {{ unit|lower }} plays were found for the comparison game{% if quarter != "All quarters" %} in {{ quarter }}{% endif %}.</p>
+						{% endif %}
+					{% else %}
+						<p class="empty-note">Choose a season with at least two Penn State games to compare performances.</p>
+					{% endif %}
+				</section>
+			</section>
+
+			<section class="dashboard-panel" id="panel-compare" role="tabpanel" aria-labelledby="tab-compare" data-tab-panel="compare">
+				<section class="panel compare-panel">
+					<div class="section-heading">
+						<div><p class="eyebrow">Historical team comparison</p><h3>Compare two teams</h3></div>
+					</div>
+					<p class="compare-description">
+						Compare Penn State and opponents from the {{ selected_season }} season
+						and estimate a score for a hypothetical matchup.
+					</p>
+					<form method="get" action="{{ url_for('index') }}" class="compare-filters">
+						<input type="hidden" name="season" value="{{ selected_season }}">
+						<input type="hidden" name="game_id" value="{{ selected_game_id }}">
+						<input type="hidden" name="unit" value="{{ unit }}">
+						<input type="hidden" name="quarter" value="{{ quarter }}">
+						<input type="hidden" name="view" value="compare">
+						<label><span>Team 1</span>
+							<select name="compare_team_a">
+								{% for team in team_options %}<option value="{{ team }}" {% if team == compare_team_a %}selected{% endif %}>{{ team }}</option>{% endfor %}
+							</select>
+						</label>
+						<span class="compare-vs">vs.</span>
+						<label><span>Team 2</span>
+							<select name="compare_team_b">
+								{% for team in team_options %}<option value="{{ team }}" {% if team == compare_team_b %}selected{% endif %}>{{ team }}</option>{% endfor %}
+							</select>
+						</label>
+						<button class="button" type="submit">Compare teams</button>
+					</form>
+					{% if comparison %}
+						<div class="prediction-card">
+							<p class="eyebrow">Estimated outcome · {{ selected_season }} data</p>
+							<div class="prediction-score">
+								<div class="prediction-team">
+									{% if comparison_profiles[0].logo %}<img class="team-logo" src="{{ comparison_profiles[0].logo }}" alt="{{ comparison_profiles[0].name }} logo" width="56" height="56" loading="lazy">{% endif %}
+									<strong>{{ comparison_profiles[0].name }}</strong>
+								</div>
+								<strong class="projected-score">{{ "%.1f"|format(comparison.team_a_score) }} <span>–</span> {{ "%.1f"|format(comparison.team_b_score) }}</strong>
+								<div class="prediction-team">
+									{% if comparison_profiles[1].logo %}<img class="team-logo" src="{{ comparison_profiles[1].logo }}" alt="{{ comparison_profiles[1].name }} logo" width="56" height="56" loading="lazy">{% endif %}
+									<strong>{{ comparison_profiles[1].name }}</strong>
+								</div>
+							</div>
+							<p class="prediction-winner">
+								{% if comparison.winner %}Projected winner: <strong>{{ comparison.winner }}</strong>
+								{% else %}Projected result: <strong>Too close to call</strong>{% endif %}
+							</p>
+						</div>
+						<div class="table-scroll">
+							<table class="comparison-table">
+								<thead><tr><th>Team</th><th>Record in Penn State games</th><th>Games sampled</th><th>Points scored / game</th><th>Points allowed / game</th></tr></thead>
+								<tbody>
+									{% for entry in comparison_profiles %}
+										<tr><td>{{ entry.name }}</td><td>{{ entry.profile.record_label }}</td><td>{{ entry.profile.games }}</td><td>{{ "%.1f"|format(entry.profile.points_for_per_game) }}</td><td>{{ "%.1f"|format(entry.profile.points_against_per_game) }}</td></tr>
+									{% endfor %}
+								</tbody>
+							</table>
+						</div>
+						<p class="method-note compare-caveat">
+							This rough score estimate averages each team's points scored
+							and allowed per game in Penn State matchups from this season.
+							Only {{ comparison.team_a_games }} {{ compare_team_a }} game(s)
+							and {{ comparison.team_b_games }} {{ compare_team_b }} game(s)
+							are in this sample. It is not a full-season team rating,
+							statistically calibrated forecast or guarantee.
+						</p>
+					{% else %}
+						<p class="empty-note">Select two different teams to compare.</p>
+					{% endif %}
+				</section>
+			</section>
 
 			<footer class="page-footer">
-				TiDB contains {{ "{:,}".format(games_count) }} completed games across
-				{{ seasons_count }} seasons. Statistics describe the selected stored plays.
+				CollegeFootballData plays are stored in TiDB. This database contains
+				{{ "{:,}".format(games_count) }} completed games across {{ seasons_count }}
+				seasons. Statistics describe the selected stored plays. Team logos
+				provided by ESPN.
 			</footer>
 
 			{% if chart_data %}
@@ -192,10 +419,10 @@
 						const commonOptions = {
 							responsive: true,
 							maintainAspectRatio: false,
-							plugins: { legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8 } } },
+							plugins: { legend: { position: "bottom", labels: { usePointStyle: true, boxWidth: 8, color: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim() } } },
 							scales: {
-								x: { grid: { display: false }, ticks: { color: "#667085" } },
-								y: { beginAtZero: true, grid: { color: "#edf0f2" }, ticks: { color: "#667085" } }
+								x: { grid: { display: false }, ticks: { color: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim() } },
+								y: { beginAtZero: true, grid: { color: getComputedStyle(document.documentElement).getPropertyValue("--chart-grid").trim() }, ticks: { color: getComputedStyle(document.documentElement).getPropertyValue("--muted").trim() } }
 							}
 						};
 						new Chart(document.getElementById("playMixChart"), {
@@ -208,10 +435,92 @@
 							data: { labels: chartData.labels, datasets: chartData.average_yards },
 							options: commonOptions
 						});
+						window.addEventListener("nittanystats-theme-change", () => {
+							const styles = getComputedStyle(document.documentElement);
+							for (const canvas of document.querySelectorAll("#panel-analysis canvas")) {
+								const chart = Chart.getChart(canvas);
+								if (!chart) continue;
+								const textColor = styles.getPropertyValue("--muted").trim();
+								const gridColor = styles.getPropertyValue("--chart-grid").trim();
+								chart.options.plugins.legend.labels.color = textColor;
+								chart.options.scales.x.ticks.color = textColor;
+								chart.options.scales.y.ticks.color = textColor;
+								chart.options.scales.y.grid.color = gridColor;
+								chart.update();
+							}
+						});
 					});
 				</script>
 			{% endif %}
+			<script>
+				window.addEventListener("DOMContentLoaded", () => {
+					const tabs = Array.from(document.querySelectorAll("[data-tab]"));
+					const panels = Array.from(document.querySelectorAll("[data-tab-panel]"));
+					if (!tabs.length || !panels.length) return;
+
+					const activate = (name, updateUrl) => {
+						for (const tab of tabs) {
+							const active = tab.dataset.tab === name;
+							tab.setAttribute("aria-selected", String(active));
+							tab.tabIndex = active ? 0 : -1;
+						}
+						for (const panel of panels) panel.hidden = panel.dataset.tabPanel !== name;
+						if (updateUrl) {
+							const url = new URL(window.location.href);
+							url.searchParams.set("view", name);
+							window.history.replaceState(null, "", url);
+						}
+						if (window.Chart) {
+							for (const canvas of document.querySelectorAll("#panel-analysis canvas")) {
+								const chart = Chart.getChart(canvas);
+								if (chart) chart.resize();
+							}
+						}
+					};
+
+					for (const tab of tabs) {
+						tab.addEventListener("click", () => {
+							if (tab.dataset.tab === "game-comparison") {
+								const url = new URL(window.location.href);
+								url.searchParams.set("view", "game-comparison");
+								window.location.assign(url);
+								return;
+							}
+							activate(tab.dataset.tab, true);
+						});
+						tab.addEventListener("keydown", event => {
+							if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+							event.preventDefault();
+							const offset = event.key === "ArrowRight" ? 1 : -1;
+							const next = tabs[(tabs.indexOf(tab) + offset + tabs.length) % tabs.length];
+							next.focus();
+							next.click();
+						});
+					}
+					activate({{ selected_view|tojson }}, false);
+				});
+			</script>
 		{% endif %}
 	</main>
+	<script>
+		(() => {
+			const button = document.getElementById("theme-toggle");
+			const root = document.documentElement;
+			const syncButton = () => {
+				const dark = root.dataset.theme === "dark";
+				button.setAttribute("aria-pressed", String(dark));
+				button.setAttribute("aria-label", `Switch to ${dark ? "light" : "dark"} mode`);
+				button.querySelector(".theme-icon").textContent = dark ? "☀" : "☾";
+				button.querySelector(".theme-label").textContent = `${dark ? "Light" : "Dark"} mode`;
+			};
+			syncButton();
+			button.addEventListener("click", () => {
+				root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+				localStorage.setItem("nittanystats-theme", root.dataset.theme);
+				syncButton();
+				window.dispatchEvent(new Event("nittanystats-theme-change"));
+			});
+		})();
+	</script>
 </body>
 </html>

@@ -1,5 +1,4 @@
-certifi>=2024.2.2
-Flask>=3.0
-mysql-connector-python>=8.3
+Flask>=3.1,<4
 pandas>=2.0
-plotly>=5.20
+mysql-connector-python>=8.3
+certifi>=2024.2.2

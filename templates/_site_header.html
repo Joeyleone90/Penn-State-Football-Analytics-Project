@@ -1,0 +1,17 @@
+<header class="site-header">
+	<a class="brand" href="{{ url_for('home') }}">
+		{% if penn_state_logo %}
+			<img class="brand-logo" src="{{ penn_state_logo }}" alt="Penn State logo" width="36" height="36">
+		{% else %}
+			<img class="brand-logo" src="https://a.espncdn.com/i/teamlogos/ncaa/500/213.png" alt="Penn State logo" width="36" height="36">
+		{% endif %}
+		<span>NittanyStats</span>
+	</a>
+	<nav class="site-nav" aria-label="Main navigation">
+		<a href="{{ url_for('home') }}">Home</a>
+	</nav>
+	<button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
+		<span class="theme-icon" aria-hidden="true">☾</span>
+		<span class="theme-label">Dark mode</span>
+	</button>
+</header>

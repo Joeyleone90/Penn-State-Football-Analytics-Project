@@ -1,0 +1,19 @@
+<script>
+	(() => {
+		const button = document.getElementById("theme-toggle");
+		const root = document.documentElement;
+		const syncButton = () => {
+			const dark = root.dataset.theme === "dark";
+			button.setAttribute("aria-pressed", String(dark));
+			button.setAttribute("aria-label", `Switch to ${dark ? "light" : "dark"} mode`);
+			button.querySelector(".theme-icon").textContent = dark ? "☀" : "☾";
+			button.querySelector(".theme-label").textContent = `${dark ? "Light" : "Dark"} mode`;
+		};
+		syncButton();
+		button.addEventListener("click", () => {
+			root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+			localStorage.setItem("nittanystats-theme", root.dataset.theme);
+			syncButton();
+		});
+	})();
+</script>

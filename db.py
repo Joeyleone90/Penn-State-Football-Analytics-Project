@@ -8,12 +8,6 @@ import mysql.connector
 import pandas as pd
 
 
-HOST = "gateway01.us-east-1.prod.aws.tidbcloud.com"
-PORT = 4000
-USER = "3eB6ydhjxG6RLCv.root"
-DATABASE = "penn_state_analytics"
-
-
 def _read_local_env() -> dict[str, str]:
 	"""Read key=value pairs without printing or exporting secrets."""
 	env_path = Path(__file__).resolve().with_name(".env")
@@ -31,17 +25,36 @@ def _read_local_env() -> dict[str, str]:
 	return values
 
 
-def _connection_options(database: str | None = DATABASE) -> dict:
-	"""Build a verified TLS connection using local environment credentials."""
-	from_env_file = _read_local_env()
-	password = os.environ.get("TIDB_PASSWORD") or from_env_file.get(
-		"database-password"
+def _configured_value(name: str, from_env_file: dict[str, str]) -> str | None:
+	return os.environ.get(name) or from_env_file.get(
+		name.casefold().replace("_", "-")
 	)
-	if not password:
+
+
+DATABASE = _configured_value("TIDB_DATABASE", _read_local_env())
+
+
+def _connection_options(database: str | None = None) -> dict:
+	"""Build a verified TLS connection using environment-based configuration."""
+	from_env_file = _read_local_env()
+	host = _configured_value("TIDB_HOST", from_env_file)
+	port_text = _configured_value("TIDB_PORT", from_env_file)
+	user = _configured_value("TIDB_USER", from_env_file)
+	password = (
+		os.environ.get("TIDB_PASSWORD")
+		or from_env_file.get("tidb-password")
+		or from_env_file.get("database-password")
+	)
+	if not host or not port_text or not user or not password:
 		raise RuntimeError(
-			"Database password not found. Add database-password to the local .env "
-			"file or set TIDB_PASSWORD in your environment."
+			"TiDB connection settings are missing. Set TIDB_HOST, TIDB_PORT, "
+			"TIDB_USER, and TIDB_PASSWORD in the environment or local .env file."
 		)
+
+	try:
+		port = int(port_text)
+	except ValueError as error:
+		raise RuntimeError("TIDB_PORT must be an integer.") from error
 
 	try:
 		import certifi
@@ -51,9 +64,9 @@ def _connection_options(database: str | None = DATABASE) -> dict:
 		) from error
 
 	options = {
-		"host": HOST,
-		"port": PORT,
-		"user": USER,
+		"host": host,
+		"port": port,
+		"user": user,
 		"password": password,
 		"connection_timeout": 15,
 		"ssl_ca": certifi.where(),
@@ -65,8 +78,16 @@ def _connection_options(database: str | None = DATABASE) -> dict:
 	return options
 
 
-def connect(database: str | None = DATABASE):
+def connect(database: str | None = None, *, include_database: bool = True):
 	"""Open an authenticated TiDB connection with TLS verification."""
+	if include_database and database is None:
+		from_env_file = _read_local_env()
+		database = _configured_value("TIDB_DATABASE", from_env_file)
+		if not database:
+			raise RuntimeError(
+				"TIDB_DATABASE is missing. Set it in the environment or local .env file."
+			)
+
 	try:
 		return mysql.connector.connect(**_connection_options(database))
 	except mysql.connector.Error as error:

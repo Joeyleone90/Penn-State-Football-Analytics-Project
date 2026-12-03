@@ -227,7 +227,12 @@ def _play_record(play: dict, season: int, week: int) -> tuple | None:
 
 
 def _ensure_schema() -> None:
-	connection = connect(database=None)
+	if not DATABASE or not re.fullmatch(r"[A-Za-z0-9_]+", DATABASE):
+		raise RuntimeError(
+			"TIDB_DATABASE is missing or invalid. Set a valid database name in "
+			"the environment or local .env file."
+		)
+	connection = connect(include_database=False)
 	cursor = connection.cursor()
 	try:
 		cursor.execute(

@@ -11,8 +11,8 @@ Game results and play-by-play are stored in the project's TiDB Cloud database.
    python -m pip install -r requirements.txt
    ```
 
-2. Set `TIDB_PASSWORD` in your environment, or add
-   `database-password=YOUR_PASSWORD` to a local `.env` file. Do not commit the
+2. Set `TIDB_HOST`, `TIDB_PORT`, `TIDB_USER`, `TIDB_DATABASE`, and
+   `TIDB_PASSWORD` in your environment or local `.env` file. Do not commit the
    `.env` file or put credentials in source code.
 
 3. Start the website:
@@ -27,9 +27,10 @@ Game results and play-by-play are stored in the project's TiDB Cloud database.
 
 Import this repository into Vercel. Vercel detects the Flask application
 exported as `app` from the root `app.py`. No `vercel.json` or custom build
-command is required. Add `TIDB_PASSWORD` under the project's Environment
-Variables for Production, then deploy or redeploy. The app verifies TiDB's TLS
-certificate when it connects.
+command is required. Add `TIDB_HOST`, `TIDB_PORT`, `TIDB_USER`, `TIDB_DATABASE`,
+and `TIDB_PASSWORD` under the project's Environment Variables for Production,
+then deploy or redeploy. The app verifies TiDB's TLS certificate when it
+connects.
 
 The website reads game data from TiDB. To refresh the database, run the sync
 locally instead of exposing a public sync action. Add `api-key=...` to the local
